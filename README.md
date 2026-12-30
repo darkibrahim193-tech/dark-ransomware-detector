@@ -6,7 +6,7 @@
   <img src="logo.jpg" alt="DARK IBRAHIM logo" width="180">
 </p>
 
-<h1 align="center">DARK RANSOMWARE DETECTOR v3.0.1</h1>
+<h1 align="center">DARK RANSOMWARE DETECTOR v3.0.2</h1>
 
 <p align="center">
   <strong>Developer: DARK IBRAHIM</strong><br>
@@ -28,11 +28,13 @@ network connections.**
 
 - **Device-admin abuse** - device-admin receivers, device locking and
   password-reset capability
-- **File encryption** - cipher usage, encrypted-file extensions, and
-  deleting original files
-- **Mass file targeting** - access to DCIM, Downloads and Documents
-- **Ransom demands** - payment instructions, Bitcoin wallet references
-  and ransom-note files
+- **File encryption** - cipher usage (including Python AES-GCM with
+  RSA/OAEP key wrapping), encrypted-file extensions such as `.locked`,
+  rename-to-extension marking, and deleting original files
+- **Mass file targeting** - access to DCIM, Downloads and Documents,
+  recursive folder walks (`rglob`, `os.walk`)
+- **Ransom demands** - payment instructions, Bitcoin wallet references,
+  `RANSOM_NOTE` files and decryption-ID markers
 - **Persistence and evasion** - boot receivers, screen overlays,
   battery-optimisation exemptions, hidden icons, hardcoded endpoints
 - **Suspicious permissions** - broad all-files storage access
@@ -79,8 +81,9 @@ Exit codes: `0` = low/minimal/medium risk, `2` = high or critical risk,
 
 ## Run the tests
 
-12 automated tests cover ransomware-like and benign APKs, source-code
-scanning, ransom-note folders, JSON output and the interactive menu.
+15 automated tests cover ransomware-like and benign APKs, source-code
+scanning (including Python hybrid-encryption indicators),
+ransom-note folders, JSON output and the interactive menu.
 
 ```bash
 python -m unittest discover -s tests -v

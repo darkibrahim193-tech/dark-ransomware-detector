@@ -7,7 +7,8 @@ Defensive static-analysis tool. It inspects APK files, Android source /
 text files, and folders for ransomware-like indicators:
 
 - device-admin abuse and device locking
-- file-encryption code and mass file targeting
+- file-encryption code (including Python AES-GCM with RSA key wrapping)
+  and mass file targeting
 - ransom demands and encrypted-file extensions
 - persistence, overlay and evasion behaviour
 
@@ -29,7 +30,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 TOOL_NAME = "DARK RANSOMWARE DETECTOR"
-VERSION = "3.0.1"
+VERSION = "3.0.2"
 DEVELOPER = "DARK IBRAHIM"
 TELEGRAM = "https://t.me/Hunter_1B4H14"
 
@@ -96,11 +97,29 @@ INDICATORS = [
             r"Cipher\.getInstance",
             r"SecretKeySpec",
             r"AES/(?:CBC|ECB|GCM|CTR)",
+            r"\bAESGCM\b",
             r"\bencryptFile\b",
+            r"\bencrypt_file\b",
             r"ChaCha20|XSalsa20",
         ),
         "Encryption alone can be legitimate. It becomes dangerous when "
         "combined with mass file access, deletion, or a ransom demand.",
+    ),
+    Indicator(
+        "hybrid_key_wrapping", "File Encryption",
+        "Hybrid AES + RSA key wrapping", "medium", 10,
+        (
+            r"\bOAEP\b",
+            r"\bMGF1\b",
+            r"rsa\.generate_private_key",
+            r"load_pem_public_key",
+            r"\bwrap(?:ped)?_key\b",
+        ),
+        "Wrapping a per-file AES key with an RSA public key is the "
+        "classic ransomware key scheme: only the attacker's private "
+        "key can recover the files. It can be legitimate in backup "
+        "software, so it matters most beside a ransom demand or "
+        "encrypted-file extensions.",
     ),
     Indicator(
         "mass_file_targeting", "File Targeting",
@@ -113,6 +132,8 @@ INDICATORS = [
             r"getExternalStorage",
             r"MediaStore\.Files",
             r"Files\.walk|walkTopDown",
+            r"\brglob\s*\(",
+            r"os\.walk\s*\(",
         ),
         "Ransomware walks shared storage looking for valuable files. "
         "Keep offline backups of photos and documents.",
@@ -124,6 +145,8 @@ INDICATORS = [
             r"Files\.delete",
             r"deleteRecursively",
             r"\.delete\s*\(\s*\)",
+            r"\bunlink\s*\(",
+            r"os\.remove\s*\(",
             r"delete original",
         ),
         "Encrypt-then-delete-original is the classic ransomware pattern "
@@ -135,8 +158,11 @@ INDICATORS = [
         (
             r"your files (?:have been|are) encrypted",
             r"pay[^\n]{0,60}(?:bitcoin|btc)",
+            r"send[^\n]{0,40}\bbtc\b",
             r"(?:bitcoin|btc)[^\n]{0,40}wallet",
             r"\bransom\b",
+            r"RANSOM_NOTE",
+            r"\bdecryption[ _-]?id\b",
             r"decrypt your files",
             r"\bbc1[a-z0-9]{20,}\b",
         ),
@@ -151,6 +177,7 @@ INDICATORS = [
             r"\.encrypted\b",
             r"\.crypt\b",
             r"\.ransom\b",
+            r"\.rename\s*\([^\n]{0,100}extension",
         ),
         "Renaming files with a new extension is how many ransomware "
         "families mark what they encrypted.",
@@ -233,6 +260,18 @@ COMBO_BONUSES = [
     (
         {"ransom_demand", "encrypted_extension"}, 15,
         "Ransom demand combined with encrypted-file markers",
+    ),
+    (
+        {"hybrid_key_wrapping", "ransom_demand"}, 12,
+        "RSA key wrapping combined with a ransom demand",
+    ),
+    (
+        {"hybrid_key_wrapping", "encrypted_extension"}, 10,
+        "RSA key wrapping combined with encrypted-file markers",
+    ),
+    (
+        {"mass_file_targeting", "encrypted_extension"}, 8,
+        "Mass file access combined with encrypted-file markers",
     ),
 ]
 
